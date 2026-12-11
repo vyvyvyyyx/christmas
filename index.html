@@ -443,7 +443,7 @@ gl.useProgram(program);
 
 const mobile = window.innerWidth < 700;
 
-const TREE_COUNT = 15193;
+const TREE_COUNT = 31519;
 const RIBBON_COUNT = mobile ? 3500 : 7500;
 const HEART_COUNT = 2500;
 const SNOW_COUNT = 650;
@@ -730,7 +730,7 @@ function resize() {
 
         ? Math.min(H * 0.25, W * 0.43)
 
-        : Math.min(H * 0.34, W * 0.19);
+        : Math.min(H * 0.34, W * 0.23);
 
     gl.uniform2f(
         uniforms.uResolution, W, H
@@ -741,12 +741,12 @@ function resize() {
     );
 
     gl.uniform1f(
-        uniforms.uCenter, W * 0.5
+        uniforms.uCenter, W * (small ? 0.5 : 0.35)
     );
 
     gl.uniform1f(
         uniforms.uBase,
-        H * (small ? 0.10 : 0.12)
+        H * (small ? 0.10 : 0.20)
     );
 
     gl.uniform1f(

@@ -474,7 +474,7 @@ function addParticle(
 // LAYERED CHRISTMAS TREE
 // =====================================
 
-const layers = 10;
+const layers = 9;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
@@ -483,23 +483,36 @@ for (let i = 0; i < TREE_COUNT; i++) {
     );
 
     const bottom = layer / layers * 2.0;
-    const local = Math.random();
 
-    const y = bottom + local * 0.29;
+    // Thicker bottom edge
+    const thickEdge = Math.random() < 0.45;
+
+    const local = thickEdge
+        ? Math.random() * 0.22
+        : Math.random();
 
     const maxRadius =
         0.98 * (1 - bottom / 2.18);
 
+    const density = thickEdge
+        ? 0.82 + Math.random() * 0.18
+        : 0.45 + Math.random() * 0.55;
+
     const radius =
         maxRadius *
-        (1 - local * 0.88) *
-        (0.60 + Math.pow(Math.random(), 0.5) * 0.40);
+        (1 - local * 0.85) *
+        density;
 
     const angle = Math.random() * TAU;
 
     const branch =
-        1.0 + 0.09 *
+        1.0 + 0.07 *
         Math.sin(angle * 12 + layer);
+
+    const y =
+        bottom + local * 0.34
+        - 0.045 * Math.pow(density, 3)
+        + Math.sin(angle * 12 + layer) * 0.012;
 
     const x =
         radius * Math.cos(angle) * branch;
@@ -509,15 +522,21 @@ for (let i = 0; i < TREE_COUNT; i++) {
 
     const sparkle = Math.random() < 0.055;
 
-    const size = sparkle
-        ? 3.5 + Math.random() * 3.5
-        : 1.2 + Math.random() * 1.8;
+    const size = thickEdge
+        ? 1.8 + Math.random() * 2.2
+        : sparkle
+            ? 3.5 + Math.random() * 3.5
+            : 1.2 + Math.random() * 1.8;
+
+    const brightness = thickEdge
+        ? 0.80 + Math.random() * 0.20
+        : 0.45 + Math.random() * 0.55;
 
     addParticle(
         x, y, z,
         0,
         size,
-        0.55 + Math.random() * 0.45
+        brightness
     );
 }
 // =====================================

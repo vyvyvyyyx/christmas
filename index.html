@@ -492,7 +492,7 @@ for (let i = 0; i < TREE_COUNT; i++) {
 
     // Distribute particles around the lower outer edges
     const local = skirt
-        ? Math.random() * 0.22
+        ? Math.random() * 0.42
         : Math.random();
 
     const density = skirt
@@ -500,7 +500,7 @@ for (let i = 0; i < TREE_COUNT; i++) {
         : 0.22 + 0.78 * Math.sqrt(Math.random());
 
     const shape = skirt
-        ? 0.88 + Math.random() * 0.12
+        ? 0.88 + Math.random() * 0.95
         : Math.pow(1 - local, 0.68);
 
     const radius = maxRadius * shape * density;
@@ -512,7 +512,7 @@ for (let i = 0; i < TREE_COUNT; i++) {
 
     const y =
         bottom
-        + local * (skirt ? 0.20 : 0.42)
+        + local * (skirt ? 0.38 : 0.42)
         - droop;
 
     const branch =

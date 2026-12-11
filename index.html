@@ -500,6 +500,7 @@ for (let i = 0; i < TREE_COUNT; i++) {
     const radius =
         maxRadius *
         (0.18 + 0.82 * u) *
+        (0.15 + 0.65 * u + 0.28 * Math.pow(u, 4)) *
         (0.88 + Math.random() * 0.16);
 
     // Make edges less perfectly round
@@ -510,11 +511,12 @@ for (let i = 0; i < TREE_COUNT; i++) {
 
     // Sloping surface of each layer
     const slope =
-        0.40 * (1 - u);
+        0.48 * Math.pow(1 - u, 1.75);
 
     // Outer edge naturally droops downward
     const droop =
-        0.070 * Math.pow(u, 2.1);
+        0.085 * Math.sin(u * Math.PI * 0.85)
+        - 0.045 * Math.pow(u, 8);
 
     // Extra drop for the visible "skirt bottom"
     const hemDrop = hem

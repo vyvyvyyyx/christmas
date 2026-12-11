@@ -1,12 +1,13 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Merry Christmas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merry Christmas ♡</title>
 
 <style>
+
 * {
     margin: 0;
     padding: 0;
@@ -14,49 +15,113 @@
 }
 
 body {
-    background: #050208;
+    background: #030105;
+    color: #ffd5e8;
     overflow: hidden;
 }
 
 canvas {
-    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#code-panel {
+    display: none;
+    position: absolute;
+    left: 3%;
+    top: 12%;
+}
+
+.filename {
+    color: #d5b7ca;
+    padding-bottom: 12px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #33232e;
+}
+
+#code {
+    white-space: pre-wrap;
 }
 
 #message {
     position: absolute;
-    top: 32%;
-    left: 65%;
-    width: 32%;
-    color: #ffc4df;
-    font-family: Georgia, serif;
-    text-shadow: 0 0 20px #ff69b4;
+    left: 69%;
+    top: 23%;
+    width: 28%;
     pointer-events: none;
 }
 
-h1 {
-    font-size: clamp(22px, 3.4vw, 52px);
-    font-style: italic;
-    margin-bottom: 25px;
+#title {
+    font-family: "Edwardian Script ITC",
+                 "Segoe Script",
+                 "Snell Roundhand",
+                 cursive;
+    font-size: clamp(28px, 4vw, 65px);
+    font-weight: normal;
+    line-height: 1.3;
+    color: #ffe4f2;
+    text-shadow:
+        0 0 12px #ffb0d9,
+        0 0 30px #a84981;
 }
 
-p {
-    font-size: clamp(12px, 1.4vw, 22px);
-    line-height: 1.8;
+#wish {
+    margin-top: 30px;
+    font-family: Georgia, serif;
+    font-size: clamp(12px, 1.25vw, 19px);
+    line-height: 1.9;
+    color: #dfb8cd;
     white-space: pre-line;
 }
 
 #replay {
     position: absolute;
-    bottom: 25px;
+    bottom: 3%;
     left: 50%;
     transform: translateX(-50%);
-    color: #ffc0da;
-    border: 1px solid #a85b80;
-    border-radius: 30px;
     background: transparent;
-    padding: 10px 25px;
+    border: 1px solid #654052;
+    color: #d4a5bf;
+    padding: 9px 25px;
+    border-radius: 30px;
+    font-family: Georgia, serif;
     cursor: pointer;
+    opacity: 0.6;
+    transition: 0.3s;
 }
+
+#replay:hover {
+    opacity: 1;
+    box-shadow: 0 0 15px #ff8abd55;
+}
+
+@media(max-width: 700px) {
+
+    #code-panel {
+        display: none;
+    }
+
+    #message {
+        left: 5%;
+        top: 5%;
+        width: 90%;
+        text-align: center;
+    }
+
+    #title {
+        font-size: 35px;
+    }
+
+    #wish {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+}
+
 </style>
 </head>
 
@@ -64,348 +129,724 @@ p {
 
 <canvas id="canvas"></canvas>
 
+<div id="code-panel">
+    <div class="filename">noel.js</div>
+    <div id="code"></div>
+</div>
+
 <div id="message">
     <h1 id="title"></h1>
-    <p id="wish"></p>
+    <div id="wish"></div>
 </div>
 
 <button id="replay" onclick="restart()">
-    Replay
+    Replay ♡
 </button>
 
 <script>
 
-const canvas = document.getElementById("canvas");
-const ctx = canvas.getContext("2d");
+// =====================================
+// CUSTOMIZE YOUR MESSAGE HERE
+// =====================================
 
-let W, H, CX, BASE, HEIGHT, RADIUS;
-let start = performance.now();
+const greeting = "Merry Christmas";
+
+const wishes = `To someone very dear to me,
+
+Wishing you a Christmas
+full of warmth, joy,
+and gentle little surprises.
+
+Thank you for being such
+a lovely part of my life.
+
+I’m really happy to know you. ♡`;
+    
+// Decorative code shown on the left
+
+const codeLines = [
+    "// Christmas Eve",
+    "const night = new Sky();",
+    "",
+    "const light = awaken();",
+    "await light.spiral();",
+    "const stars = scatter();",
+    "await stars.gather();",
+    "",
+    "createChristmasTree(stars);",
+    "",
+    "await ribbon.glow();",
+    "heart.begin();",
+    "",
+    'write("Merry Christmas");',
+    "",
+    "// With love, always ♡"
+];
+
+const codeText = codeLines
+    .map((line, i) =>
+        String(i + 1).padStart(2, " ") + "  " + line
+    )
+    .join("\n");
+
+
+// =====================================
+// WEBGL GRAPHICS ENGINE
+// =====================================
+
+const canvas = document.getElementById("canvas");
+
+const gl = canvas.getContext("webgl", {
+    alpha: false,
+    antialias: false,
+    powerPreference: "high-performance"
+});
+
+if (!gl) {
+    document.body.innerHTML =
+        "<p style='padding:30px;color:pink'>" +
+        "Please open this page using a browser " +
+        "that supports WebGL.</p>";
+
+    throw new Error("WebGL unavailable");
+}
+
+const vertexSource = `
+attribute vec3 aPosition;
+attribute vec4 aData;
+
+uniform float uTime;
+uniform vec2 uResolution;
+uniform float uScale;
+uniform float uCenter;
+uniform float uBase;
+uniform float uDpr;
+
+varying vec3 vColor;
+varying float vAlpha;
+varying float vType;
+
+void main() {
+
+    vec3 p = aPosition;
+
+    float kind = aData.x;
+    float seed = aData.y;
+    float size = aData.z;
+    float brightness = aData.w;
+
+    float angle = uTime * 0.24;
+
+    float c = cos(angle);
+    float s = sin(angle);
+
+    float twinkle =
+        0.65 + 0.35 *
+        sin(uTime * (1.5 + seed * 3.0)
+        + seed * 90.0);
+
+    float reveal = 1.0;
+    float perspective = 1.0;
+
+    vec2 screen;
+
+    // Falling snow
+    if (kind > 2.5 && kind < 3.5) {
+
+        screen.x = p.x * uResolution.x
+            + sin(uTime * 0.35 + seed * 30.0) * 12.0;
+
+        screen.y =
+            fract(p.y - uTime *
+            (0.015 + seed * 0.035))
+            * uResolution.y;
+
+        vColor = vec3(0.85, 0.76, 0.86);
+        vAlpha = brightness * 0.5;
+
+    } else {
+
+        // Tree and ribbon rotation
+        if (kind < 1.5) {
+
+            float x = p.x*c - p.z*s;
+            float z = p.x*s + p.z*c;
+
+            p.x = x;
+            p.z = z;
+
+            float delay = 0.7 + p.y * 0.65;
+
+            reveal = smoothstep(
+                delay,
+                delay + 2.5,
+                uTime
+            );
+
+            float spread = 1.0 - reveal;
+
+            p.x *= reveal;
+            p.z *= reveal;
+            p.y *= reveal;
+
+            p.x += sin(seed*80.0+uTime*3.0)
+                   * spread * 0.25;
+
+            perspective =
+                3.8 / (3.8 - p.z * 0.35);
+        }
+
+        // Heart
+        if (kind > 1.5 && kind < 2.5) {
+
+            reveal = smoothstep(5.0, 6.5, uTime);
+
+            float pulse =
+                1.0 + 0.035*sin(uTime*3.0);
+
+            p.x *= pulse;
+            p.y = 2.24 +
+                (p.y - 2.24) * pulse;
+        }
+
+        screen.x = uCenter
+            + p.x * uScale * perspective;
+
+        screen.y = uBase
+            + (p.y + p.z * 0.13)
+            * uScale * perspective;
+
+        if (kind < 0.5) {
+
+            vColor = mix(
+                vec3(1.0, 0.45, 0.72),
+                vec3(1.0, 0.95, 1.0),
+                brightness
+            );
+
+            vAlpha = reveal * twinkle
+                * (0.35 + brightness * 0.55);
+
+        } else if (kind < 1.5) {
+
+            vColor = vec3(1.0, 0.56, 0.79);
+
+            vAlpha = reveal * twinkle
+                * brightness * 0.75;
+
+        } else if (kind < 2.5) {
+
+            vColor = mix(
+                vec3(1.0, 0.35, 0.65),
+                vec3(1.0, 0.86, 0.94),
+                brightness
+            );
+
+            vAlpha = reveal * twinkle;
+
+        } else {
+
+            // Ground particles
+            vColor = vec3(0.85, 0.35, 0.63);
+
+            vAlpha = brightness * 0.35 *
+                smoothstep(1.0, 4.0, uTime);
+        }
+
+    }
+
+    vec2 clip =
+        screen / uResolution * 2.0 - 1.0;
+
+    gl_Position = vec4(clip, 0.0, 1.0);
+
+    gl_PointSize =
+        max(1.0, size * perspective *
+        uDpr * (0.8 + twinkle * 0.35));
+
+    vType = kind;
+}
+`;
+
+const fragmentSource = `
+precision mediump float;
+
+varying vec3 vColor;
+varying float vAlpha;
+varying float vType;
+
+void main() {
+
+    vec2 uv = gl_PointCoord - 0.5;
+
+    float d = length(uv);
+
+    if (d > 0.5) discard;
+
+    float core = exp(-d*d*35.0);
+    float halo = exp(-d*d*9.0) * 0.35;
+
+    float a = (core + halo)
+              * vAlpha
+              * (1.0-smoothstep(0.42,0.5,d));
+
+    gl_FragColor = vec4(vColor, a);
+}
+`;
+
+function compileShader(type, source) {
+
+    const shader = gl.createShader(type);
+
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(
+        shader, gl.COMPILE_STATUS)) {
+
+        throw new Error(
+            gl.getShaderInfoLog(shader)
+        );
+    }
+
+    return shader;
+}
+
+const program = gl.createProgram();
+
+gl.attachShader(
+    program,
+    compileShader(gl.VERTEX_SHADER, vertexSource)
+);
+
+gl.attachShader(
+    program,
+    compileShader(gl.FRAGMENT_SHADER, fragmentSource)
+);
+
+gl.linkProgram(program);
+
+if (!gl.getProgramParameter(
+    program, gl.LINK_STATUS)) {
+
+    throw new Error(
+        gl.getProgramInfoLog(program)
+    );
+}
+
+gl.useProgram(program);
+
+
+// =====================================
+// PARTICLE GENERATION
+// =====================================
+
+const mobile = window.innerWidth < 700;
+
+const TREE_COUNT = 15193;
+const RIBBON_COUNT = mobile ? 3500 : 7500;
+const HEART_COUNT = 2500;
+const SNOW_COUNT = 650;
+const GROUND_COUNT = 2500;
+
+const positions = [];
+const data = [];
+
+const TAU = Math.PI * 2;
+
+function addParticle(
+    x, y, z,
+    type, size, brightness
+) {
+
+    positions.push(x, y, z);
+
+    data.push(
+        type,
+        Math.random(),
+        size,
+        brightness
+    );
+}
+
+
+// =====================================
+// LAYERED CHRISTMAS TREE
+// =====================================
+
+const layers = 9;
+
+for (let i = 0; i < TREE_COUNT; i++) {
+
+    const layer = Math.floor(
+        Math.random() * layers
+    );
+
+    const bottom = layer / layers * 2.0;
+
+    const local = Math.random();
+
+    const y =
+        bottom + local * 0.36;
+
+    const maxRadius =
+        0.95 * (1.0 - bottom / 2.18);
+
+    const radius =
+        maxRadius *
+        (1.0 - local * 0.76) *
+        (0.30 + Math.pow(Math.random(), 0.4) * 0.7);
+
+    const angle = Math.random() * TAU;
+
+    const branch =
+        1.0 + 0.07 *
+        Math.sin(angle * 14 + layer);
+
+    const x =
+        radius * Math.cos(angle) * branch;
+
+    const z =
+        radius * Math.sin(angle) * branch;
+
+    const sparkle = Math.random() < 0.035;
+
+    const size = sparkle
+        ? 3.4 + Math.random() * 3.2
+        : 1.2 + Math.random() * 1.7;
+
+    addParticle(
+        x, y, z,
+        0,
+        size,
+        0.35 + Math.random() * 0.65
+    );
+}
+
+
+// =====================================
+// PINK SPIRAL RIBBON
+// =====================================
+
+for (let i = 0; i < RIBBON_COUNT; i++) {
+
+    const u = Math.random();
+
+    const a =
+        u * TAU * 6.0;
+
+    const r =
+        0.98 * (1 - u);
+
+    const spread =
+        (Math.random() - 0.5) * 0.075;
+
+    const x =
+        (r + spread) * Math.cos(a);
+
+    const z =
+        (r + spread) * Math.sin(a);
+
+    const y =
+        u * 2.08
+        + (Math.random() - 0.5) * 0.055;
+
+    addParticle(
+        x, y, z,
+        1,
+        2.0 + Math.random() * 3.6,
+        0.3 + Math.random() * 0.7
+    );
+}
+
+
+// =====================================
+// PARTICLE HEART
+// =====================================
+
+for (let i = 0; i < HEART_COUNT; i++) {
+
+    const t = Math.random() * TAU;
+
+    const hx =
+        16 * Math.pow(Math.sin(t), 3);
+
+    const hy =
+        13 * Math.cos(t)
+        - 5 * Math.cos(2*t)
+        - 2 * Math.cos(3*t)
+        - Math.cos(4*t);
+
+    const fill =
+        Math.random() < 0.6
+        ? 0.87 + Math.random()*0.13
+        : Math.sqrt(Math.random());
+
+    const x = hx * 0.010 * fill;
+
+    const y =
+        2.26 + hy * 0.010 * fill;
+
+    const z =
+        (Math.random() - 0.5) * 0.04;
+
+    addParticle(
+        x, y, z,
+        2,
+        1.3 + Math.random() * 2.3,
+        Math.random()
+    );
+}
+
+
+// =====================================
+// SNOW AND BACKGROUND STARS
+// =====================================
+
+for (let i = 0; i < SNOW_COUNT; i++) {
+
+    addParticle(
+        Math.random(),
+        Math.random(),
+        0,
+        3,
+        1.0 + Math.random() * 2.6,
+        Math.random()
+    );
+}
+
+
+// =====================================
+// SPARKLING GROUND
+// =====================================
+
+for (let i = 0; i < GROUND_COUNT; i++) {
+
+    const a = Math.random() * TAU;
+
+    const r =
+        Math.sqrt(Math.random()) * 1.65;
+
+    addParticle(
+        Math.cos(a)*r,
+        -0.025 + Math.random()*0.04,
+        Math.sin(a)*r,
+        4,
+        1.0 + Math.random()*2.5,
+        Math.random()
+    );
+}
+
+
+// =====================================
+// TRANSFER PARTICLES TO GPU
+// =====================================
+
+function createBuffer(name, values, size) {
+
+    const buffer = gl.createBuffer();
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+
+    gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array(values),
+        gl.STATIC_DRAW
+    );
+
+    const location =
+        gl.getAttribLocation(program, name);
+
+    gl.enableVertexAttribArray(location);
+
+    gl.vertexAttribPointer(
+        location,
+        size,
+        gl.FLOAT,
+        false,
+        0,
+        0
+    );
+}
+
+createBuffer("aPosition", positions, 3);
+
+createBuffer("aData", data, 4);
+
+const total = positions.length / 3;
+
+const uniforms = {};
+
+[
+    "uTime",
+    "uResolution",
+    "uScale",
+    "uCenter",
+    "uBase",
+    "uDpr"
+
+].forEach(name => {
+
+    uniforms[name] =
+        gl.getUniformLocation(program, name);
+});
+
+gl.enable(gl.BLEND);
+
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+gl.clearColor(0.012, 0.004, 0.018, 1.0);
+
+
+// =====================================
+// RESPONSIVE SCREEN
+// =====================================
 
 function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
 
-    CX = W * 0.38;
-    BASE = H * 0.83;
-    HEIGHT = H * 0.62;
-    RADIUS = Math.min(W * 0.20, H * 0.27);
+    const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.5
+    );
+
+    canvas.width =
+        Math.floor(window.innerWidth * dpr);
+
+    canvas.height =
+        Math.floor(window.innerHeight * dpr);
+
+    gl.viewport(
+        0, 0,
+        canvas.width,
+        canvas.height
+    );
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const small = window.innerWidth < 700;
+
+    const scale = small
+
+        ? Math.min(H * 0.25, W * 0.43)
+
+        : Math.min(H * 0.34, W * 0.19);
+
+    gl.uniform2f(
+        uniforms.uResolution, W, H
+    );
+
+    gl.uniform1f(
+        uniforms.uScale, scale
+    );
+
+    gl.uniform1f(
+        uniforms.uCenter, W * 0.5
+    );
+
+    gl.uniform1f(
+        uniforms.uBase,
+        H * (small ? 0.10 : 0.12)
+    );
+
+    gl.uniform1f(
+        uniforms.uDpr, dpr
+    );
 }
 
 window.addEventListener("resize", resize);
+
 resize();
 
-const title = "Merry Christmas";
 
-const message = 
-    "To my favorite person,\n\n" +
-    "May your Christmas be filled with love,\n" +
-    "happiness and little miracles.\n\n" +
-    "You are my favorite gift.\n" +
-    "I love you, always.";
+// =====================================
+// ANIMATION
+// =====================================
 
-const particles = [];
+let start = performance.now();
 
-const colors = [
-    "#ff9ecb",
-    "#ffb6d9",
-    "#ffd5ea",
-    "#fff0f8",
-    "#db76ad"
-];
-
-// Create Christmas tree particles
-
-for (let i = 0; i < 5000; i++) {
-
-    let u = Math.random();
-
-    particles.push({
-        u: u,
-        angle: Math.random() * Math.PI * 2,
-        radius: Math.sqrt(Math.random()),
-        size: Math.random() * 1.5 + 0.4,
-        phase: Math.random() * Math.PI * 2,
-        color: colors[
-            Math.floor(Math.random() * colors.length)
-        ]
-    });
-}
-
-// Create snow
-
-const snow = [];
-
-for (let i = 0; i < 100; i++) {
-    snow.push({
-        x: Math.random(),
-        y: Math.random(),
-        speed: Math.random() * 0.035 + 0.008,
-        size: Math.random() * 2 + 0.5
-    });
-}
-
-function ease(x) {
-    x = Math.max(0, Math.min(1, x));
-    return x * x * (3 - 2 * x);
-}
-
-function dot(x, y, r, color, alpha) {
-
-    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-    ctx.fillStyle = color;
-
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = 1;
-}
-
-function glow(x, y, r, color) {
-
-    const gradient = ctx.createRadialGradient(
-        x, y, 0,
-        x, y, r
-    );
-
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(1, "transparent");
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x-r, y-r, r*2, r*2);
-}
-
-function gift(t) {
-
-    const x = CX;
-    const y = BASE + 15;
-
-    const lift =
-        35 * ease((t - 1) / 1)
-        * (1 - ease((t - 3) / 1.5));
-
-    glow(x, y, 65, "#ff69b455");
-
-    ctx.fillStyle = "#ce779f";
-    ctx.fillRect(x-27, y-30, 54, 35);
-
-    ctx.fillStyle = "#ffdaeb";
-    ctx.fillRect(x-5, y-30, 10, 35);
-
-    ctx.fillStyle = "#ffb4d4";
-    ctx.fillRect(x-31, y-38-lift, 62, 10);
-
-    ctx.strokeStyle = "#ffd4e8";
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        x-12, y-47-lift,
-        13, 8, 0.4, 0, Math.PI*2
-    );
-
-    ctx.ellipse(
-        x+12, y-47-lift,
-        13, 8, -0.4, 0, Math.PI*2
-    );
-
-    ctx.stroke();
-}
-
-function drawHeart(t) {
-
-    const progress = ease((t-8)/1.5);
-
-    if (progress <= 0) return;
-
-    const scale =
-        progress * (1.6 + Math.sin(t*3)*0.08);
-
-    const x = CX;
-    const y = BASE - HEIGHT - 35;
-
-    glow(x, y, 65, "#ff69b466");
-
-    ctx.save();
-
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = "#ff69b4";
-
-    ctx.beginPath();
-
-    for (let i = 0; i <= 360; i++) {
-
-        const a = i * Math.PI / 180;
-
-        const hx =
-            16 * Math.pow(Math.sin(a), 3);
-
-        const hy =
-            13 * Math.cos(a)
-            - 5 * Math.cos(2*a)
-            - 2 * Math.cos(3*a)
-            - Math.cos(4*a);
-
-        const px = x + hx * scale;
-        const py = y - hy * scale;
-
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-    }
-
-    ctx.closePath();
-    ctx.fillStyle = "#ff9fc9";
-    ctx.fill();
-
-    ctx.strokeStyle = "#ffe2f1";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.restore();
-}
-
-function drawRibbon(t) {
-
-    const progress = ease((t-5.5)/3);
-
-    if (progress <= 0) return;
-
-    ctx.save();
-    ctx.shadowColor = "#ff8ac5";
-    ctx.shadowBlur = 0;
-
-    for (let i = 0; i < 1200; i++) {
-
-        const u = i / 1200;
-
-        if (u > progress) break;
-
-        const a =
-            u * Math.PI * 11 + t * 0.35;
-
-        const r =
-            RADIUS * (1-u) * 1.02;
-
-        if (Math.sin(a) < -0.2) continue;
-
-        const x = CX + Math.cos(a)*r;
-
-        const y = BASE - u*HEIGHT
-                  + Math.sin(a)*r*0.16;
-
-        dot(x, y, 1.6, "#ffd8ec", 0.95);
-    }
-
-    ctx.restore();
-}
+let previousCode = "";
+let previousTitle = "";
+let previousWish = "";
 
 function restart() {
 
     start = performance.now();
 
-    document.getElementById("title").textContent = "";
-    document.getElementById("wish").textContent = "";
+    previousCode = "";
+    previousTitle = "";
+    previousWish = "";
+
+    document.getElementById("code")
+        .textContent = "";
+
+    document.getElementById("title")
+        .textContent = "";
+
+    document.getElementById("wish")
+        .textContent = "";
 }
 
 function animate(now) {
 
-    const t = (now-start)/1000;
+    const t = Math.max(
+        0,
+        (now - start) / 1000
+    );
 
-    ctx.fillStyle = "#050208";
-    ctx.fillRect(0, 0, W, H);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-    // Background snow
+    gl.uniform1f(uniforms.uTime, t);
 
-    for (const s of snow) {
+    gl.drawArrays(
+        gl.POINTS,
+        0,
+        total
+    );
 
-        const x =
-            s.x*W + Math.sin(t*0.5+s.y*20)*15;
+    // Code typing animation
 
-        const y =
-            ((s.y+t*s.speed)%1)*H;
+    const currentCode = codeText.slice(
+        0,
+        Math.floor(t * 34)
+    );
 
-        dot(x, y, s.size, "#ffe0ef", 0.35);
+    if (currentCode !== previousCode) {
+
+        document.getElementById("code")
+            .textContent = currentCode;
+
+        previousCode = currentCode;
     }
 
-    // Light emerging from the gift box
+    // Christmas greeting
 
-    if (t > 1 && t < 5) {
+    const currentTitle = greeting.slice(
+        0,
+        Math.max(0, Math.floor((t-6.5)*8))
+    );
 
-        const progress = ease((t-1)/4);
-
-        for (let i = 0; i < 700; i++) {
-
-            const u = i/700 * progress;
-            const a = u*Math.PI*12;
-
-            const r = RADIUS*(1-u);
-
-            const x = CX + Math.cos(a)*r;
-            const y = BASE - u*HEIGHT;
-
-            dot(x, y, 1.5, "#ffb0d7", 0.8);
-        }
-    }
-
-    // Rotating Christmas tree
-
-    for (const p of particles) {
-
-        const reveal =
-            ease((t-2.5-p.u*3)/1.8);
-
-        if (reveal <= 0) continue;
-
-        const radius =
-            RADIUS*(1-p.u)*p.radius
-            *(0.84+0.16*Math.cos(p.u*65));
-
-        const angle = p.angle+t*0.35;
-
-        const x =
-            CX + Math.cos(angle)*radius*reveal;
-
-        const y =
-            BASE - p.u*HEIGHT*reveal
-            + Math.sin(angle)*radius*0.17;
-
-        const brightness =
-            0.5+0.5*Math.sin(t*3+p.phase)**2;
-
-        dot(
-            x, y,
-            p.size,
-            p.color,
-            brightness*reveal
-        );
-    }
-
-    // Glowing ribbon and heart
-
-    drawRibbon(t);
-    drawHeart(t);
-
-    // Gift box
-
-    gift(t);
-
-    // Typing effect
-
-    if (t > 9) {
-
-        const n = Math.floor((t-9)*12);
+    if (currentTitle !== previousTitle) {
 
         document.getElementById("title")
-            .textContent = title.substring(0,n);
+            .textContent = currentTitle;
+
+        previousTitle = currentTitle;
     }
 
-    if (t > 11) {
+    // Christmas wishes
 
-        const n = Math.floor((t-11)*25);
+    const currentWish = wishes.slice(
+        0,
+        Math.max(0, Math.floor((t-9)*24))
+    );
+
+    if (currentWish !== previousWish) {
 
         document.getElementById("wish")
-            .textContent = message.substring(0,n);
+            .textContent = currentWish;
+
+        previousWish = currentWish;
     }
 
     requestAnimationFrame(animate);
@@ -414,5 +855,6 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 </script>
+
 </body>
 </html>

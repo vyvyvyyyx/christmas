@@ -443,8 +443,8 @@ gl.useProgram(program);
 
 const mobile = window.innerWidth < 700;
 
-const TREE_COUNT = 35191;
-const RIBBON_COUNT = mobile ? 4500 : 8500;
+const TREE_COUNT = 39511;
+const RIBBON_COUNT = mobile ? 3500 : 7500;
 const HEART_COUNT = 2500;
 const SNOW_COUNT = 650;
 const GROUND_COUNT = 2500;
@@ -481,79 +481,58 @@ const layers = 9;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
-    const layer = Math.floor(
-        Math.random() * layers
-    );
+    const layer = Math.floor(Math.random() * layers);
 
     const bottom = layer * 0.225;
-
-    const maxRadius =
-        1.02 * (1 - layer / 9.8);
+    const maxRadius = 1.0 * (1 - layer / 10);
 
     const angle = Math.random() * TAU;
 
-    // Continuous branch surface
-    const skirt = Math.random() < 0.42;
+    // Concentrate particles along branch edges
+    const skirt = Math.random() < 0.58;
 
+    // Distribute particles around the lower outer edges
     const local = skirt
-        ? Math.random() * 0.45
+        ? Math.random() * 0.22
         : Math.random();
 
-    // Natural tapered skirt profile
-    const shape =
-        Math.pow(1 - local, 0.72);
-
     const density = skirt
-        ? 0.72 + Math.random() * 0.28
-        : 0.25 + Math.sqrt(Math.random()) * 0.75;
+        ? 0.78 + Math.random() * 0.22
+        : 0.22 + 0.78 * Math.sqrt(Math.random());
 
-    // Slightly flared branch tips
-    const flare =
-        1 + 0.10 * Math.pow(1 - local, 3);
+    const shape = skirt
+        ? 0.88 + Math.random() * 0.12
+        : Math.pow(1 - local, 0.68);
 
-    const radius =
-        maxRadius * shape * density * flare;
+    const radius = maxRadius * shape * density;
 
-    // Soft downward branch slope
-    const droop =
-        0.055 * Math.pow(
-            radius / maxRadius, 2
-        );
-
-    const thickness =
-        (Math.random() - 0.5) * 0.065;
+    // Create naturally drooping branch edges
+    const droop = skirt
+        ? 0.065 + Math.random() * 0.02
+        : 0.03 * Math.pow(density, 2);
 
     const y =
         bottom
-        + local * 0.40
-        - droop
-        + thickness;
+        + local * (skirt ? 0.20 : 0.42)
+        - droop;
 
-    // Natural irregular branch edges
     const branch =
-        1
-        + 0.065 * Math.sin(angle * 13 + layer)
-        + 0.025 * Math.sin(angle * 21 + layer);
+        1 + 0.055 * Math.sin(angle * 16 + layer);
 
-    const x =
-        radius * Math.cos(angle) * branch;
+    const x = radius * Math.cos(angle) * branch;
+    const z = radius * Math.sin(angle) * branch;
 
-    const z =
-        radius * Math.sin(angle) * branch;
+    const sparkle = Math.random() < 0.07;
 
-    // Fine sparkling particles
-    const sparkle = Math.random() < 0.045;
+    const size = skirt
+        ? 1.9 + Math.random() * 2.0
+        : sparkle
+            ? 3.6 + Math.random() * 3.2
+            : 1.3 + Math.random() * 1.6;
 
-    const size = sparkle
-        ? 3.2 + Math.random() * 2.8
-        : skirt
-            ? 1.3 + Math.random() * 1.7
-            : 1.0 + Math.random() * 1.5;
-
-    // Balanced pink and white highlights
     const brightness = skirt
-        ? 0.60 + Math.random() * 0.35
-        : 0.35 + Math.random() * 0.55;
+        ? 0.82 + Math.random() * 0.18
+        : 0.48 + Math.random() * 0.52;
 
     addParticle(
         x, y, z,
@@ -562,7 +541,6 @@ for (let i = 0; i < TREE_COUNT; i++) {
         brightness
     );
 }
-
 // =====================================
 // PINK SPIRAL RIBBON
 // =====================================

@@ -477,62 +477,67 @@ function addParticle(
 
 
 
+
 const layers = 9;
+const branches = 18;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
     const layer = Math.floor(Math.random() * layers);
 
     const bottom = layer * 0.225;
-    const maxRadius = 1.0 * (1 - layer / 10);
+    const maxRadius = 1.0 * (1 - layer / 9.5);
 
-    const angle = Math.random() * TAU;
+    // Individual pine branches
+    const branchIndex =
+        Math.floor(Math.random() * branches);
 
-    // Continuous sloping branch surface
-    const local = Math.random();
+    const angle =
+        branchIndex * TAU / branches
+        + layer * 0.35;
 
-    const shape =
-        Math.pow(1 - local, 0.85);
+    const length = Math.pow(Math.random(), 0.65);
 
-    const density =
-        0.35 + 0.65 * Math.sqrt(Math.random());
+    const spread =
+        (Math.random() - 0.5)
+        * 0.20
+        * Math.sin(Math.PI * length);
 
-    const radius =
-        maxRadius * shape * density;
+    const radius = maxRadius * length;
 
-    // Soft and naturally drooping branches
-    const droop =
-        0.045 * Math.pow(density, 2);
+    // Downward-sloping branch surface
+    const height =
+        bottom
+        + 0.40 * (1 - length)
+        - 0.075 * Math.pow(length, 3);
 
     const thickness =
-        (Math.random() - 0.5) * 0.075;
+        (Math.random() - 0.5) * 0.10;
 
-    const y =
-        bottom
-        + local * 0.42
-        - droop
-        + thickness;
+    const x =
+        radius * Math.cos(angle)
+        - spread * maxRadius * Math.sin(angle);
 
-    const branch =
-        1 + 0.055 * Math.sin(angle * 16 + layer);
+    const z =
+        radius * Math.sin(angle)
+        + spread * maxRadius * Math.cos(angle);
 
-    const x = radius * Math.cos(angle) * branch;
-    const z = radius * Math.sin(angle) * branch;
+    const y = height + thickness;
 
-    // Softly highlighted branch edges
-    const skirt = local < 0.30 && density > 0.65;
+    // Highlight the branch tips
+    const tip = length > 0.75;
 
-    const sparkle = Math.random() < 0.055;
+    const sparkle = Math.random() < 0.05;
 
     const size = sparkle
-        ? 3.2 + Math.random() * 2.5
-        : skirt
-            ? 1.5 + Math.random() * 1.6
+        ? 3.2 + Math.random() * 2.8
+        : tip
+            ? 1.5 + Math.random() * 1.8
             : 1.1 + Math.random() * 1.5;
 
-    const brightness = skirt
-        ? 0.62 + Math.random() * 0.28
-        : 0.40 + Math.random() * 0.48;
+    const brightness = tip
+        ? 0.65 + Math.random() * 0.30
+        : 0.40 + Math.random() * 0.50;
 
     addParticle(
         x, y, z,

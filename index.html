@@ -313,7 +313,7 @@ void main() {
             + p.x * uScale * perspective;
 
         screen.y = uBase
-            + (p.y + p.z * 0.13)
+            + (p.y + p.z * 0.06)
             * uScale * perspective;
 
         if (kind < 0.5) {
@@ -482,37 +482,38 @@ for (let i = 0; i < TREE_COUNT; i++) {
         Math.random() * layers
     );
 
-    const bottom = layer / layers * 2.0;
-
-    // Thicker bottom edge
-    const thickEdge = Math.random() < 0.45;
-
-    const local = thickEdge
-        ? Math.random() * 0.22
-        : Math.random();
+    const bottom = layer * 0.225;
 
     const maxRadius =
-        0.98 * (1 - bottom / 2.18);
+        1.0 * (1 - layer / 10);
 
-    const density = thickEdge
-        ? 0.82 + Math.random() * 0.18
-        : 0.45 + Math.random() * 0.55;
-
-    const radius =
-        maxRadius *
-        (1 - local * 0.85) *
-        density;
+    const local = Math.random();
 
     const angle = Math.random() * TAU;
 
-    const branch =
-        1.0 + 0.07 *
-        Math.sin(angle * 12 + layer);
+    // Full and overlapping branches
+    const shape =
+        Math.pow(1 - local, 0.65);
+
+    const density =
+        0.25 + 0.75 *
+        Math.sqrt(Math.random());
+
+    const radius =
+        maxRadius * shape * density;
+
+    // Thick, naturally drooping branches
+    const droop =
+        0.055 * Math.pow(density, 2);
 
     const y =
-        bottom + local * 0.34
-        - 0.045 * Math.pow(density, 3)
-        + Math.sin(angle * 12 + layer) * 0.012;
+        bottom
+        + local * 0.40
+        - droop;
+
+    const branch =
+        1 + 0.045 *
+        Math.sin(angle * 16 + layer);
 
     const x =
         radius * Math.cos(angle) * branch;
@@ -520,16 +521,19 @@ for (let i = 0; i < TREE_COUNT; i++) {
     const z =
         radius * Math.sin(angle) * branch;
 
-    const sparkle = Math.random() < 0.055;
+    const edge =
+        local < 0.24 && density > 0.70;
 
-    const size = thickEdge
-        ? 1.8 + Math.random() * 2.2
-        : sparkle
-            ? 3.5 + Math.random() * 3.5
-            : 1.2 + Math.random() * 1.8;
+    const sparkle = Math.random() < 0.065;
 
-    const brightness = thickEdge
-        ? 0.80 + Math.random() * 0.20
+    const size = sparkle
+        ? 3.5 + Math.random() * 3.0
+        : edge
+            ? 1.8 + Math.random() * 1.6
+            : 1.3 + Math.random() * 1.5;
+
+    const brightness = edge
+        ? 0.75 + Math.random() * 0.25
         : 0.45 + Math.random() * 0.55;
 
     addParticle(

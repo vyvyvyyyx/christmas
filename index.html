@@ -479,6 +479,7 @@ function addParticle(
 
 
 
+
 const layers = 9;
 
 for (let i = 0; i < TREE_COUNT; i++) {
@@ -490,48 +491,49 @@ for (let i = 0; i < TREE_COUNT; i++) {
 
     const angle = Math.random() * TAU;
 
-    // Increase particle density near the lower hem
-    const hem = Math.random() < 0.48;
+    // Increase lower hem density
+    const hem = Math.random() < 0.62;
 
     const u = hem
-        ? 0.65 + Math.random() * 0.35
+        ? 0.60 + Math.random() * 0.40
         : Math.random();
 
-    // Curved and outward-flaring skirt
+    // Strong outward-flaring skirt
     const flare =
-        0.12
-        + 0.50 * u
-        + 0.46 * Math.pow(u, 3.5);
+        0.10
+        + 0.38 * u
+        + 0.62 * Math.pow(u, 4.5);
 
     const radius =
         maxRadius * flare *
-        (0.90 + Math.random() * 0.15);
+        (0.88 + Math.random() * 0.17);
 
-    // Stronger flowing skirt curve
+    // More pronounced curved silhouette
     const slope =
-        0.52 * Math.pow(1 - u, 2.4);
+        0.56 * Math.pow(1 - u, 3.2);
 
-    // Naturally curved lower edge
+    // Flowing downward curve
     const droop =
-        0.075 * Math.sin(u * Math.PI * 0.85);
+        0.10 * Math.sin(u * Math.PI * 0.85);
 
+    // Slightly lifted outer tips
     const curl =
-        0.035 * Math.pow(u, 8);
+        0.075 * Math.pow(u, 8);
 
-    // Thicker lower skirt
+    // Thick and soft lower hem
     const thickness =
         (Math.random() - 0.5) *
-        (hem ? 0.095 : 0.065);
+        (hem ? 0.135 : 0.075);
 
     const hemDrop = hem
-        ? 0.025 * Math.random()
+        ? 0.035 * Math.random()
         : 0;
 
-    // Soft irregular branch edges
+    // Natural flowing branch variations
     const wave =
         1
-        + 0.065 * Math.sin(angle * 7 + layer * 0.8)
-        + 0.030 * Math.sin(angle * 15);
+        + 0.085 * Math.sin(angle * 7 + layer * 0.8)
+        + 0.035 * Math.sin(angle * 15);
 
     const y =
         bottom
@@ -547,18 +549,18 @@ for (let i = 0; i < TREE_COUNT; i++) {
     const z =
         radius * Math.sin(angle) * wave;
 
-    // Fine sparkling stars
+    // Fine diamond-like sparkles
     const sparkle = Math.random() < 0.055;
 
     const size = sparkle
         ? 3.2 + Math.random() * 2.5
         : hem
-            ? 1.5 + Math.random() * 1.5
+            ? 1.4 + Math.random() * 1.5
             : 1.1 + Math.random() * 1.4;
 
-    // Brighter but softer lower edges
+    // Soft highlights along the lower hem
     const brightness = hem
-        ? 0.62 + Math.random() * 0.28
+        ? 0.60 + Math.random() * 0.28
         : 0.40 + Math.random() * 0.48;
 
     addParticle(

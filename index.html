@@ -474,88 +474,89 @@ function addParticle(
 // LAYERED CHRISTMAS TREE
 // =====================================
 
-const layers = 9;
-const fibers = 180;
+const layers = 8;
+const layerStep = 0.255;
+const layerHeight = 0.15;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
     const layer = Math.floor(Math.random() * layers);
 
-    const bottom = layer * 0.225;
-    const maxRadius = 1.0 * (1 - layer / 10);
+    const base = layer * layerStep;
+    const maxRadius = 1.02 * (1 - layer / 8.8);
 
-    // Individual pine needle clusters
-    const fiber = Math.floor(Math.random() * fibers);
+    const angle = Math.random() * TAU;
 
-    const angle =
-        fiber * TAU / fibers
-        + layer * 0.37;
+    // More particles dedicated to the visible lower hem
+    const hem = Math.random() < 0.60;
 
-    // Dense lower branch tips
-    const hem = Math.random() < 0.48;
-
+    // Distance from center to edge
     const u = hem
-        ? 0.62 + Math.random() * 0.38
+        ? 0.72 + Math.random() * 0.28
         : Math.random();
 
-    // Curved and flared branch profile
-    const flare =
-        0.12
-        + 0.58 * u
-        + 0.38 * Math.pow(u, 3.0);
+    // Vertical position inside a single layer
+    // Hem particles stay closer to the lower band
+    const v = hem
+        ? Math.random() * 0.22
+        : Math.random() * 0.75;
 
-    const variation =
-        1
-        + 0.09 * Math.sin(fiber * 2.39996)
-        + 0.04 * Math.cos(fiber * 1.73);
+    // Radius distribution for a skirt-like layer
+    const flare =
+        0.18 + 0.82 * u;
 
     const radius =
-        maxRadius * flare * variation;
+        maxRadius * flare *
+        (0.90 + Math.random() * 0.14);
 
-    // Curved pine needle shape
-    const slope =
-        0.43 * Math.pow(1 - u, 1.9);
+    // Make the edge less perfectly round
+    const wave =
+        1
+        + 0.08 * Math.sin(angle * 7 + layer * 0.8)
+        + 0.03 * Math.sin(angle * 15 + layer * 0.5);
 
-    const droop =
-        0.095 * Math.pow(u, 2);
+    // Layer top position
+    const layerTop = base + layerHeight;
 
-    const curl =
-        0.055 * Math.pow(u, 9);
+    // Skirt curve:
+    // inner part higher, outer edge lower
+    const skirtDrop =
+        0.12 * Math.pow(u, 1.7);
 
-    // Fine strands instead of isolated dots
-    const strandWidth =
-        (Math.random() - 0.5) * 0.018;
+    // Slight outward lift at the very edge
+    const edgeLift = hem
+        ? 0.03 * Math.pow((u - 0.72) / 0.28, 2)
+        : 0;
 
-    const strandHeight =
-        (Math.random() - 0.5) * 0.035;
-
-    const x =
-        radius * Math.cos(angle)
-        - strandWidth * Math.sin(angle);
-
-    const z =
-        radius * Math.sin(angle)
-        + strandWidth * Math.cos(angle);
+    // Thickness of each layer
+    const thickness =
+        (Math.random() - 0.5) *
+        (hem ? 0.04 : 0.08);
 
     const y =
-        bottom
-        + slope
-        - droop
-        + curl
-        + strandHeight;
+        layerTop
+        - v * layerHeight
+        - skirtDrop
+        + edgeLift
+        + thickness;
 
-    // Delicate sparkling needle tips
-    const sparkle = Math.random() < 0.045;
+    const x =
+        radius * Math.cos(angle) * wave;
+
+    const z =
+        radius * Math.sin(angle) * wave;
+
+    const sparkle = Math.random() < (hem ? 0.07 : 0.05);
 
     const size = sparkle
-        ? 3.0 + Math.random() * 2.0
+        ? 3.0 + Math.random() * 2.4
         : hem
-            ? 1.2 + Math.random() * 1.4
-            : 0.9 + Math.random() * 1.3;
+            ? 1.6 + Math.random() * 1.5
+            : 1.0 + Math.random() * 1.4;
 
     const brightness = hem
-        ? 0.65 + Math.random() * 0.25
-        : 0.42 + Math.random() * 0.48;
+        ? 0.70 + Math.random() * 0.22
+        : 0.38 + Math.random() * 0.48;
 
     addParticle(
         x, y, z,
@@ -564,7 +565,6 @@ for (let i = 0; i < TREE_COUNT; i++) {
         brightness
     );
 }
-
 
 // =====================================
 // PINK SPIRAL RIBBON

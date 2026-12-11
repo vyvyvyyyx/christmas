@@ -313,7 +313,7 @@ void main() {
             + p.x * uScale * perspective;
 
         screen.y = uBase
-            + (p.y + p.z * 0.06)
+            + (p.y + p.z * 0.03)
             * uScale * perspective;
 
         if (kind < 0.5) {
@@ -479,71 +479,63 @@ const layers = 8;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
-    const layer = Math.floor(
-        Math.random() * layers
-    );
+    const layer = Math.floor(Math.random() * layers);
 
-    const bottom = layer * 0.255;
+    // Each layer position
+    const bottom = layer * 0.26;
 
-    const maxRadius =
-        1.0 * (1 - layer / 9);
+    // Wider lower layers
+    const maxRadius = 1.08 * (1 - layer / 9);
 
     const angle = Math.random() * TAU;
 
-    // Particle distribution
-    const skirt = Math.random() < 0.48;
+    // More particles stay near the lower edge of each layer
+    const skirt = Math.random() < 0.80;
 
+    // Skirt particles stay near the bottom band
     const local = skirt
-        ? Math.random() * 0.28
-        : Math.random();
+        ? Math.random() * 0.16
+        : 0.16 + Math.random() * 0.34;
 
-    const density = skirt
-        ? 0.72 + Math.random() * 0.28
-        : 0.15 + Math.sqrt(Math.random()) * 0.85;
+    // Push more particles toward the outer edge
+    const edgeBias = skirt
+        ? 0.82 + Math.random() * 0.18
+        : 0.25 + Math.random() * 0.55;
 
-    // Wider and thicker branch edges
-    const flare =
-        1.0 + 0.18 * Math.exp(-local * 6);
+    // Make the layer flatter, not round
+    const widthShape = skirt
+        ? 1.00 + Math.random() * 0.08
+        : Math.pow(1 - local, 0.38);
 
-    const shape =
-        Math.pow(1 - local, 0.72);
+    const radius = maxRadius * edgeBias * widthShape;
 
-    const radius =
-        maxRadius * shape * density * flare;
-
-    // Natural branch variation
+    // Stronger sideways branch spread
     const branch =
-        1 + 0.075 * Math.sin(angle * 13 + layer)
-          + 0.035 * Math.sin(angle * 23);
+        1
+        + 0.05 * Math.sin(angle * 10 + layer)
+        + 0.025 * Math.sin(angle * 22);
 
-    // Overlapping branches
-    const droop =
-        0.045 * Math.pow(density, 2);
-
+    // Thin layer height, thicker bottom edge
     const y =
         bottom
-        + local * 0.43
-        - droop
-        + (Math.random() - 0.5) * 0.045;
+        + local * 0.34
+        - (skirt ? 0.055 : 0.015)
+        + (Math.random() - 0.5) * 0.018;
 
-    const x =
-        radius * Math.cos(angle) * branch;
+    const x = radius * Math.cos(angle) * branch;
+    const z = radius * Math.sin(angle) * branch;
 
-    const z =
-        radius * Math.sin(angle) * branch;
-
-    // Bright diamond sparkles
-    const sparkle = Math.random() < 0.09;
+    const sparkle = Math.random() < 0.08;
 
     const size = sparkle
-        ? 4.0 + Math.random() * 3.5
+        ? 4.0 + Math.random() * 3.0
         : skirt
-            ? 2.1 + Math.random() * 2.3
-            : 1.3 + Math.random() * 1.7;
+            ? 2.2 + Math.random() * 2.0
+            : 1.2 + Math.random() * 1.4;
 
     const brightness = skirt
-        ? 0.85 + Math.random() * 0.15
-        : 0.50 + Math.random() * 0.50;
+        ? 0.84 + Math.random() * 0.16
+        : 0.48 + Math.random() * 0.48;
 
     addParticle(
         x, y, z,
@@ -552,7 +544,6 @@ for (let i = 0; i < TREE_COUNT; i++) {
         brightness
     );
 }
-
 // =====================================
 // PINK SPIRAL RIBBON
 // =====================================

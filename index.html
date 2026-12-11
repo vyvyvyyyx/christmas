@@ -27,29 +27,11 @@ canvas {
     height: 100%;
 }
 
-#code-panel {
-    display: none;
-    position: absolute;
-    left: 3%;
-    top: 12%;
-}
-
-.filename {
-    color: #d5b7ca;
-    padding-bottom: 12px;
-    margin-bottom: 15px;
-    border-bottom: 1px solid #33232e;
-}
-
-#code {
-    white-space: pre-wrap;
-}
-
 #message {
     position: absolute;
-    left: 69%;
+    left: 61%;
     top: 23%;
-    width: 28%;
+    width: 35%;
     pointer-events: none;
 }
 
@@ -99,10 +81,6 @@ canvas {
 
 @media(max-width: 700px) {
 
-    #code-panel {
-        display: none;
-    }
-
     #message {
         left: 5%;
         top: 5%;
@@ -119,7 +97,6 @@ canvas {
         font-size: 12px;
         line-height: 1.5;
     }
-
 }
 
 </style>
@@ -128,11 +105,6 @@ canvas {
 <body>
 
 <canvas id="canvas"></canvas>
-
-<div id="code-panel">
-    <div class="filename">noel.js</div>
-    <div id="code"></div>
-</div>
 
 <div id="message">
     <h1 id="title"></h1>
@@ -146,7 +118,7 @@ canvas {
 <script>
 
 // =====================================
-// CUSTOMIZE YOUR MESSAGE HERE
+// CHRISTMAS MESSAGE
 // =====================================
 
 const greeting = "Merry Christmas";
@@ -161,33 +133,6 @@ Thank you for being such
 a lovely part of my life.
 
 I’m really happy to know you. ♡`;
-    
-// Decorative code shown on the left
-
-const codeLines = [
-    "// Christmas Eve",
-    "const night = new Sky();",
-    "",
-    "const light = awaken();",
-    "await light.spiral();",
-    "const stars = scatter();",
-    "await stars.gather();",
-    "",
-    "createChristmasTree(stars);",
-    "",
-    "await ribbon.glow();",
-    "heart.begin();",
-    "",
-    'write("Merry Christmas");',
-    "",
-    "// With love, always ♡"
-];
-
-const codeText = codeLines
-    .map((line, i) =>
-        String(i + 1).padStart(2, " ") + "  " + line
-    )
-    .join("\n");
 
 
 // =====================================
@@ -210,6 +155,11 @@ if (!gl) {
 
     throw new Error("WebGL unavailable");
 }
+
+
+// =====================================
+// VERTEX SHADER
+// =====================================
 
 const vertexSource = `
 attribute vec3 aPosition;
@@ -251,10 +201,12 @@ void main() {
     vec2 screen;
 
     // Falling snow
+
     if (kind > 2.5 && kind < 3.5) {
 
         screen.x = p.x * uResolution.x
-            + sin(uTime * 0.35 + seed * 30.0) * 12.0;
+            + sin(uTime * 0.35 + seed * 30.0)
+            * 12.0;
 
         screen.y =
             fract(p.y - uTime *
@@ -267,6 +219,7 @@ void main() {
     } else {
 
         // Tree and ribbon rotation
+
         if (kind < 1.5) {
 
             float x = p.x*c - p.z*s;
@@ -293,10 +246,11 @@ void main() {
                    * spread * 0.25;
 
             perspective =
-                3.8 / (3.8 - p.z * 0.35);
+                3.8 / (3.8 - p.z * 0.09);
         }
 
-        // Heart
+        // Pulsating particle heart
+
         if (kind > 1.5 && kind < 2.5) {
 
             reveal = smoothstep(5.0, 6.5, uTime);
@@ -305,6 +259,7 @@ void main() {
                 1.0 + 0.035*sin(uTime*3.0);
 
             p.x *= pulse;
+
             p.y = 2.24 +
                 (p.y - 2.24) * pulse;
         }
@@ -313,8 +268,10 @@ void main() {
             + p.x * uScale * perspective;
 
         screen.y = uBase
-            + (p.y + p.z * 0.13)
+            + (p.y + p.z * 0.075)
             * uScale * perspective;
+
+        // Christmas tree colors
 
         if (kind < 0.5) {
 
@@ -329,12 +286,16 @@ void main() {
 
         } else if (kind < 1.5) {
 
-            vColor = vec3(1.0, 0.56, 0.79);
+            // Pink ribbon
+
+            vColor = vec3(1.0, 0.40, 0.68);
 
             vAlpha = reveal * twinkle
-                * brightness * 0.75;
+                * brightness * 0.95;
 
         } else if (kind < 2.5) {
+
+            // Heart
 
             vColor = mix(
                 vec3(1.0, 0.35, 0.65),
@@ -346,13 +307,13 @@ void main() {
 
         } else {
 
-            // Ground particles
+            // Sparkling ground
+
             vColor = vec3(0.85, 0.35, 0.63);
 
             vAlpha = brightness * 0.35 *
                 smoothstep(1.0, 4.0, uTime);
         }
-
     }
 
     vec2 clip =
@@ -361,12 +322,20 @@ void main() {
     gl_Position = vec4(clip, 0.0, 1.0);
 
     gl_PointSize =
-        max(1.0, size * perspective *
-        uDpr * (0.8 + twinkle * 0.35));
+        max(
+            1.0,
+            size * perspective * uDpr
+            * (0.8 + twinkle * 0.35)
+        );
 
     vType = kind;
 }
 `;
+
+
+// =====================================
+// FRAGMENT SHADER
+// =====================================
 
 const fragmentSource = `
 precision mediump float;
@@ -384,7 +353,8 @@ void main() {
     if (d > 0.5) discard;
 
     float core = exp(-d*d*35.0);
-    float halo = exp(-d*d*9.0) * 0.35;
+
+    float halo = exp(-d*d*9.0) * 0.40;
 
     float a = (core + halo)
               * vAlpha
@@ -393,6 +363,11 @@ void main() {
     gl_FragColor = vec4(vColor, a);
 }
 `;
+
+
+// =====================================
+// COMPILE SHADERS
+// =====================================
 
 function compileShader(type, source) {
 
@@ -438,13 +413,13 @@ gl.useProgram(program);
 
 
 // =====================================
-// PARTICLE GENERATION
+// PARTICLE SETTINGS
 // =====================================
 
 const mobile = window.innerWidth < 700;
 
-const TREE_COUNT = 39511;
-const RIBBON_COUNT = mobile ? 3500 : 7500;
+const TREE_COUNT = mobile ? 42000 : 72000;
+const RIBBON_COUNT = mobile ? 4200 : 7200;
 const HEART_COUNT = 2500;
 const SNOW_COUNT = 650;
 const GROUND_COUNT = 2500;
@@ -471,112 +446,131 @@ function addParticle(
 
 
 // =====================================
-// LAYERED CHRISTMAS TREE
+// FLOWING LAYERED CHRISTMAS TREE
 // =====================================
 
-
-const layers = 8;
-const frondsPerLayer = 28;
+const layers = 7;
+const layerStep = 0.295;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
-    const layer = Math.floor(Math.random() * layers);
+    // More particles for wider lower skirts
 
-    const base = layer * 0.255;
-    const layerHeight = 0.12;
+    const pick = Math.random();
 
-    const maxRadius = 1.03 * (1 - layer / 8.8);
+    let layer = 0;
+    let weight = 0;
 
-    // Each layer is made of many short "fronds"
-    const frond = Math.floor(Math.random() * frondsPerLayer);
+    for (; layer < layers - 1; layer++) {
 
-    const frondCenter =
-        frond * TAU / frondsPerLayer
-        + layer * 0.18;
+        weight += (layers - layer) / 28;
 
-    // Position along one frond (0 = inner, 1 = outer tip)
-    const t = Math.random();
+        if (pick < weight) break;
+    }
 
-    // More particles dedicated to the lower visible hem
-    const hem = Math.random() < 0.62;
+    // Independent skirt dimensions
 
-    const tipBias = hem
-        ? 0.72 + Math.random() * 0.28
-        : Math.pow(t, 0.82);
+    const base = layer * layerStep;
 
-    // Small angular width of each frond
-    const frondWidth =
-        (Math.random() - 0.5) *
-        (hem ? 0.16 : 0.10);
+    const outer =
+        1.0 - layer * 0.141;
 
-    const angle = frondCenter + frondWidth;
+    const top =
+        layer === layers - 1
+        ? 0.009
+        : outer * 0.40;
 
-    // Radius grows outward, but the tip gets extra flare
+    const height =
+        layer === layers - 1
+        ? 0.35
+        : 0.40;
+
+    // Extra particles near the lower hem
+
+    const hem = Math.random() < 0.37;
+
+    const t = hem
+        ? 0.69 + 0.31 * Math.random()
+        : Math.random();
+
+    const angle = Math.random() * TAU;
+
+    // Concave flowing skirt profile
+
     const flare =
-        0.16 + 0.72 * tipBias
-        + 0.14 * Math.pow(tipBias, 3);
+        0.28 * t
+        + 0.72 * Math.pow(t, 2.4);
 
-    const radius =
-        maxRadius * flare *
-        (0.92 + Math.random() * 0.12);
+    const envelope =
+        top + (outer - top) * flare;
 
-    // Layer shape: inner part higher, outer part lower
-    const innerLift =
-        0.12 * Math.pow(1 - tipBias, 1.25);
+    // Natural folds and irregular edges
 
-    const skirtDrop =
-        0.16 * Math.pow(tipBias, 1.55);
+    const fold =
+        1
+        + (0.025 + 0.055 * t)
+            * Math.sin(angle * 11 + layer * 1.7)
 
-    // Slight upward curl at the very outer edge
-    const edgeCurl = hem
-        ? 0.030 * Math.pow((tipBias - 0.72) / 0.28, 2)
-        : 0.0;
+        + 0.022 *
+            Math.sin(angle * 23 + layer);
 
-    // Thickness of the layer
-    const thickness =
-        (Math.random() - 0.5) *
-        (hem ? 0.035 : 0.075);
+    // Filled skirt surface and inner particles
+
+    const shell = Math.random() < 0.78;
+
+    const depth = shell
+        ? 0.83 + 0.17 * Math.random()
+        : Math.sqrt(Math.random()) * 0.83;
+
+    const r =
+        envelope * fold * depth;
+
+    // Curved vertical profile
 
     const y =
         base
-        + layerHeight
-        + innerLift
-        - skirtDrop
-        + edgeCurl
-        + thickness;
+        + height * (1 - t)
+        + 0.027 * Math.pow(t, 8)
 
-    // Irregular branch edge so it doesn't look perfectly round
-    const wave =
-        1
-        + 0.10 * Math.sin(frondCenter * 3.1 + layer)
-        + 0.04 * Math.sin(frondCenter * 9.7);
+        + 0.025 * t *
+            Math.sin(angle * 11 + layer * 1.7)
 
-    const x =
-        radius * Math.cos(angle) * wave;
+        + (Math.random() - 0.5)
+            * (0.035 + 0.045 * t);
 
-    // Slightly flatten depth to reduce the "donut/ring" look
-    const z =
-        radius * Math.sin(angle) * 0.72;
+    const x = r * Math.cos(angle);
+    const z = r * Math.sin(angle);
 
-    const sparkle = Math.random() < (hem ? 0.075 : 0.05);
+    // Fine diamond-like sparkles
+
+    const sparkle =
+        Math.random() < 0.022;
 
     const size = sparkle
-        ? 3.0 + Math.random() * 2.2
-        : hem
-            ? 1.6 + Math.random() * 1.4
-            : 1.0 + Math.random() * 1.3;
+
+        ? 4.2 + Math.random() * 2.4
+
+        : 1.35 + Math.random() * 1.65;
+
+    // Soft glowing lower hems
 
     const brightness = hem
-        ? 0.72 + Math.random() * 0.22
-        : 0.38 + Math.random() * 0.48;
+
+        ? 0.57 + Math.random() * 0.31
+
+        : 0.42 + Math.random() * 0.40;
 
     addParticle(
-        x, y, z,
+        x,
+        y,
+        z,
         0,
         size,
         brightness
     );
 }
+
+
 // =====================================
 // PINK SPIRAL RIBBON
 // =====================================
@@ -589,7 +583,7 @@ for (let i = 0; i < RIBBON_COUNT; i++) {
         u * TAU * 6.0;
 
     const r =
-        0.98 * (1 - u);
+        1.01 * (1 - u);
 
     const spread =
         (Math.random() - 0.5) * 0.075;
@@ -605,7 +599,9 @@ for (let i = 0; i < RIBBON_COUNT; i++) {
         + (Math.random() - 0.5) * 0.055;
 
     addParticle(
-        x, y, z,
+        x,
+        y,
+        z,
         1,
         2.0 + Math.random() * 3.6,
         0.3 + Math.random() * 0.7
@@ -632,10 +628,13 @@ for (let i = 0; i < HEART_COUNT; i++) {
 
     const fill =
         Math.random() < 0.6
+
         ? 0.87 + Math.random()*0.13
+
         : Math.sqrt(Math.random());
 
-    const x = hx * 0.010 * fill;
+    const x =
+        hx * 0.010 * fill;
 
     const y =
         2.26 + hy * 0.010 * fill;
@@ -644,7 +643,9 @@ for (let i = 0; i < HEART_COUNT; i++) {
         (Math.random() - 0.5) * 0.04;
 
     addParticle(
-        x, y, z,
+        x,
+        y,
+        z,
         2,
         1.3 + Math.random() * 2.3,
         Math.random()
@@ -653,7 +654,7 @@ for (let i = 0; i < HEART_COUNT; i++) {
 
 
 // =====================================
-// SNOW AND BACKGROUND STARS
+// FALLING SNOW
 // =====================================
 
 for (let i = 0; i < SNOW_COUNT; i++) {
@@ -769,7 +770,8 @@ function resize() {
         Math.floor(window.innerHeight * dpr);
 
     gl.viewport(
-        0, 0,
+        0,
+        0,
         canvas.width,
         canvas.height
     );
@@ -781,29 +783,34 @@ function resize() {
 
     const scale = small
 
-        ? Math.min(H * 0.25, W * 0.43)
+        ? Math.min(H * 0.225, W * 0.40)
 
-        : Math.min(H * 0.34, W * 0.23);
+        : Math.min(H * 0.34, W * 0.25);
 
     gl.uniform2f(
-        uniforms.uResolution, W, H
+        uniforms.uResolution,
+        W,
+        H
     );
 
     gl.uniform1f(
-        uniforms.uScale, scale
+        uniforms.uScale,
+        scale
     );
 
     gl.uniform1f(
-        uniforms.uCenter, W * (small ? 0.5 : 0.35)
+        uniforms.uCenter,
+        W * (small ? 0.5 : 0.33)
     );
 
     gl.uniform1f(
         uniforms.uBase,
-        H * (small ? 0.10 : 0.20)
+        H * (small ? 0.10 : 0.12)
     );
 
     gl.uniform1f(
-        uniforms.uDpr, dpr
+        uniforms.uDpr,
+        dpr
     );
 }
 
@@ -818,7 +825,6 @@ resize();
 
 let start = performance.now();
 
-let previousCode = "";
 let previousTitle = "";
 let previousWish = "";
 
@@ -826,12 +832,8 @@ function restart() {
 
     start = performance.now();
 
-    previousCode = "";
     previousTitle = "";
     previousWish = "";
-
-    document.getElementById("code")
-        .textContent = "";
 
     document.getElementById("title")
         .textContent = "";
@@ -849,7 +851,10 @@ function animate(now) {
 
     gl.clear(gl.COLOR_BUFFER_BIT);
 
-    gl.uniform1f(uniforms.uTime, t);
+    gl.uniform1f(
+        uniforms.uTime,
+        t
+    );
 
     gl.drawArrays(
         gl.POINTS,
@@ -857,26 +862,14 @@ function animate(now) {
         total
     );
 
-    // Code typing animation
-
-    const currentCode = codeText.slice(
-        0,
-        Math.floor(t * 34)
-    );
-
-    if (currentCode !== previousCode) {
-
-        document.getElementById("code")
-            .textContent = currentCode;
-
-        previousCode = currentCode;
-    }
-
     // Christmas greeting
 
     const currentTitle = greeting.slice(
         0,
-        Math.max(0, Math.floor((t-6.5)*8))
+        Math.max(
+            0,
+            Math.floor((t-6.5)*8)
+        )
     );
 
     if (currentTitle !== previousTitle) {
@@ -891,7 +884,10 @@ function animate(now) {
 
     const currentWish = wishes.slice(
         0,
-        Math.max(0, Math.floor((t-9)*24))
+        Math.max(
+            0,
+            Math.floor((t-9)*24)
+        )
     );
 
     if (currentWish !== previousWish) {

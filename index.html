@@ -443,7 +443,7 @@ gl.useProgram(program);
 
 const mobile = window.innerWidth < 700;
 
-const TREE_COUNT = 31519;
+const TREE_COUNT = 35191;
 const RIBBON_COUNT = mobile ? 3500 : 7500;
 const HEART_COUNT = 2500;
 const SNOW_COUNT = 650;
@@ -478,63 +478,58 @@ const layers = 9;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
-    const layer = Math.floor(
-        Math.random() * layers
-    );
+    const layer = Math.floor(Math.random() * layers);
 
     const bottom = layer * 0.225;
-
-    const maxRadius =
-        1.0 * (1 - layer / 10);
-
-    const local = Math.random();
+    const maxRadius = 1.0 * (1 - layer / 10);
 
     const angle = Math.random() * TAU;
 
-    // Full and overlapping branches
-    const shape =
-        Math.pow(1 - local, 0.65);
+    // 让更多粒子集中在每层外缘“裙边”
+    const skirt = Math.random() < 0.65;
 
-    const density =
-        0.25 + 0.75 *
-        Math.sqrt(Math.random());
+    // 裙边粒子：集中在每层下半部和外圈
+    const local = skirt
+        ? Math.random() * 0.22
+        : Math.random();
 
-    const radius =
-        maxRadius * shape * density;
+    const density = skirt
+        ? 0.78 + Math.random() * 0.22
+        : 0.22 + 0.78 * Math.sqrt(Math.random());
 
-    // Thick, naturally drooping branches
-    const droop =
-        0.055 * Math.pow(density, 2);
+    const shape = skirt
+        ? 0.88 + Math.random() * 0.12
+        : Math.pow(1 - local, 0.68);
+
+    const radius = maxRadius * shape * density;
+
+    // 裙边稍微往下垂，看起来像一层一层
+    const droop = skirt
+        ? 0.065 + Math.random() * 0.02
+        : 0.03 * Math.pow(density, 2);
 
     const y =
         bottom
-        + local * 0.40
+        + local * (skirt ? 0.20 : 0.42)
         - droop;
 
     const branch =
-        1 + 0.045 *
-        Math.sin(angle * 16 + layer);
+        1 + 0.055 * Math.sin(angle * 16 + layer);
 
-    const x =
-        radius * Math.cos(angle) * branch;
+    const x = radius * Math.cos(angle) * branch;
+    const z = radius * Math.sin(angle) * branch;
 
-    const z =
-        radius * Math.sin(angle) * branch;
+    const sparkle = Math.random() < 0.07;
 
-    const edge =
-        local < 0.24 && density > 0.70;
+    const size = skirt
+        ? 1.9 + Math.random() * 2.0
+        : sparkle
+            ? 3.6 + Math.random() * 3.2
+            : 1.3 + Math.random() * 1.6;
 
-    const sparkle = Math.random() < 0.065;
-
-    const size = sparkle
-        ? 3.5 + Math.random() * 3.0
-        : edge
-            ? 1.8 + Math.random() * 1.6
-            : 1.3 + Math.random() * 1.5;
-
-    const brightness = edge
-        ? 0.75 + Math.random() * 0.25
-        : 0.45 + Math.random() * 0.55;
+    const brightness = skirt
+        ? 0.82 + Math.random() * 0.18
+        : 0.48 + Math.random() * 0.52;
 
     addParticle(
         x, y, z,

@@ -383,8 +383,8 @@ void main() {
 
     if (d > 0.5) discard;
 
-    float core = exp(-d*d*35.0);
-    float halo = exp(-d*d*9.0) * 0.35;
+    float core = exp(-d*d*28.0);
+    float halo = exp(-d*d*6.0) * 0.55;
 
     float a = (core + halo)
               * vAlpha
@@ -443,7 +443,7 @@ gl.useProgram(program);
 
 const mobile = window.innerWidth < 700;
 
-const TREE_COUNT = 35191;
+const TREE_COUNT = 51931;
 const RIBBON_COUNT = mobile ? 3500 : 7500;
 const HEART_COUNT = 2500;
 const SNOW_COUNT = 650;
@@ -474,62 +474,76 @@ function addParticle(
 // LAYERED CHRISTMAS TREE
 // =====================================
 
-const layers = 9;
+
+const layers = 8;
 
 for (let i = 0; i < TREE_COUNT; i++) {
 
-    const layer = Math.floor(Math.random() * layers);
+    const layer = Math.floor(
+        Math.random() * layers
+    );
 
-    const bottom = layer * 0.225;
-    const maxRadius = 1.0 * (1 - layer / 10);
+    const bottom = layer * 0.255;
+
+    const maxRadius =
+        1.0 * (1 - layer / 9);
 
     const angle = Math.random() * TAU;
 
-    // 让更多粒子集中在每层外缘“裙边”
-    const skirt = Math.random() < 0.65;
+    // Particle distribution
+    const skirt = Math.random() < 0.48;
 
-    // 裙边粒子：集中在每层下半部和外圈
     const local = skirt
-        ? Math.random() * 0.22
+        ? Math.random() * 0.28
         : Math.random();
 
     const density = skirt
-        ? 0.78 + Math.random() * 0.22
-        : 0.22 + 0.78 * Math.sqrt(Math.random());
+        ? 0.72 + Math.random() * 0.28
+        : 0.15 + Math.sqrt(Math.random()) * 0.85;
 
-    const shape = skirt
-        ? 0.88 + Math.random() * 0.12
-        : Math.pow(1 - local, 0.68);
+    // Wider and thicker branch edges
+    const flare =
+        1.0 + 0.18 * Math.exp(-local * 6);
 
-    const radius = maxRadius * shape * density;
+    const shape =
+        Math.pow(1 - local, 0.72);
 
-    // 裙边稍微往下垂，看起来像一层一层
-    const droop = skirt
-        ? 0.065 + Math.random() * 0.02
-        : 0.03 * Math.pow(density, 2);
+    const radius =
+        maxRadius * shape * density * flare;
+
+    // Natural branch variation
+    const branch =
+        1 + 0.075 * Math.sin(angle * 13 + layer)
+          + 0.035 * Math.sin(angle * 23);
+
+    // Overlapping branches
+    const droop =
+        0.045 * Math.pow(density, 2);
 
     const y =
         bottom
-        + local * (skirt ? 0.20 : 0.42)
-        - droop;
+        + local * 0.43
+        - droop
+        + (Math.random() - 0.5) * 0.045;
 
-    const branch =
-        1 + 0.055 * Math.sin(angle * 16 + layer);
+    const x =
+        radius * Math.cos(angle) * branch;
 
-    const x = radius * Math.cos(angle) * branch;
-    const z = radius * Math.sin(angle) * branch;
+    const z =
+        radius * Math.sin(angle) * branch;
 
-    const sparkle = Math.random() < 0.07;
+    // Bright diamond sparkles
+    const sparkle = Math.random() < 0.09;
 
-    const size = skirt
-        ? 1.9 + Math.random() * 2.0
-        : sparkle
-            ? 3.6 + Math.random() * 3.2
-            : 1.3 + Math.random() * 1.6;
+    const size = sparkle
+        ? 4.0 + Math.random() * 3.5
+        : skirt
+            ? 2.1 + Math.random() * 2.3
+            : 1.3 + Math.random() * 1.7;
 
     const brightness = skirt
-        ? 0.82 + Math.random() * 0.18
-        : 0.48 + Math.random() * 0.52;
+        ? 0.85 + Math.random() * 0.15
+        : 0.50 + Math.random() * 0.50;
 
     addParticle(
         x, y, z,
@@ -538,6 +552,7 @@ for (let i = 0; i < TREE_COUNT; i++) {
         brightness
     );
 }
+
 // =====================================
 // PINK SPIRAL RIBBON
 // =====================================
